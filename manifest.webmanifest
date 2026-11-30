@@ -1,0 +1,27 @@
+{
+ "id": "./",
+ "name": "SÉCURITÉ CONSTELLATION",
+ "short_name": "Sécurité",
+ "description": "Sécurisez et retrouvez vos appareils électriques.",
+ "lang": "fr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#060d24",
+ "theme_color": "#060d24",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
