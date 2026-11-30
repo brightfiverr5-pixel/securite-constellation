@@ -19,7 +19,7 @@ function home(){root.innerHTML=`<div class="hero"><img class="fd" src="${CFG.img
 <button class="b" data-a="secure">🔒 Sécuriser mon appareil</button><button class="b g" data-a="find">🔎 Retrouver mon appareil</button>
 <p class="s">${esc(CFG.prix||"7")} € à vie, sans abonnement. Inscription gratuite pendant le lancement.</p>
 ${user?`<p class="s">Connecté : ${esc(user.email)} · <button class="lk" data-a="out">Se déconnecter</button></p>`:""}
-<p class="s"><button class="lk" data-a="creator">Espace créateur</button></p><button class="b g" id="inst" hidden data-a="inst">📲 Installer l’application</button>`}
+<p class="s"><button class="lk" data-a="creator">Espace créateur</button></p>${matchMedia("(display-mode: standalone)").matches?"":`<button class="b g" id="inst" data-a="inst">📲 Installer l’application</button><p class="s">Si rien ne s’affiche : menu ⋮ de Chrome, puis « Ajouter à l’écran d’accueil ».</p>`}`}
 function authV(){root.innerHTML=`<button class="lk" data-a="home">← Accueil</button><h2>Mon compte</h2><div class="msg">Créez votre compte une fois, puis connectez-vous depuis n’importe quel appareil pour retrouver vos informations.</div>
 <input id="em" type="email" placeholder="E-mail" autocomplete="username"><input id="pw" type="password" placeholder="Mot de passe (6 caractères minimum)" autocomplete="current-password">
 <select id="pa">${opt(PAYS)}</select><button class="b" data-a="signup">Créer mon compte</button><button class="b g" data-a="login">Me connecter</button><p id="m"></p>`}
@@ -59,7 +59,7 @@ root.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(
  if(a==="home"||a==="secure"||a==="find"){view(a)}
  else if(a==="creator")creator();
  else if(a==="out"){await signOut(auth);view("home")}
- else if(a==="inst"&&window.__dip){window.__dip.prompt()}
+ else if(a==="inst"){if(window.__dip){window.__dip.prompt()}else alert("Pour installer : touchez le menu ⋮ de Chrome (en haut à droite), puis « Ajouter à l’écran d’accueil » ou « Installer l’application ».")}
  else if(a==="signup"||a==="login"){const em=$("#em").value.trim(),pw=$("#pw").value;say("Un instant…");
   try{if(a==="signup"){const c=await createUserWithEmailAndPassword(auth,em,pw);await setDoc(doc(db,"users",c.user.uid),{pays:$("#pa").value,email:em,date:new Date().toISOString()})}else await signInWithEmailAndPassword(auth,em,pw)}
   catch(err){say(err.code==="auth/email-already-in-use"?"Cet e-mail a déjà un compte : touchez Me connecter.":err.code==="auth/weak-password"?"Mot de passe trop court (6 caractères minimum).":"Impossible : vérifiez l’e-mail et le mot de passe.")}}
