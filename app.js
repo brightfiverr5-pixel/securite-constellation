@@ -2,7 +2,7 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,addDoc,collection,query,where,getDocs,updateDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-document.head.insertAdjacentHTML("beforeend","<style>.hero img.fd{display:block;width:210px;height:210px;max-width:100%;object-fit:cover;object-position:center 25%;border-radius:50%;border:4px solid #ffd966;box-shadow:0 0 40px #f5c54255;margin:6px auto 4px}</style>");
+document.head.insertAdjacentHTML("beforeend","<style>.map{width:100%;height:240px;border:0;border-radius:12px;margin:8px 0}.hero img.fd{display:block;width:210px;height:210px;max-width:100%;object-fit:cover;object-position:center 25%;border-radius:50%;border:4px solid #ffd966;box-shadow:0 0 40px #f5c54255;margin:6px auto 4px}</style>");
 const app=initializeApp({apiKey:"AIzaSyBa3qxDUtLgcYd7xYl-hZi7YXMJ7Na_JZo",authDomain:"securite-constellation.firebaseapp.com",projectId:"securite-constellation",storageBucket:"securite-constellation.firebasestorage.app",messagingSenderId:"753396796502",appId:"1:753396796502:web:9c5adcc16f6025faf2fff7"});
 const auth=getAuth(app),db=getFirestore(app),root=document.getElementById("app"),$=s=>document.querySelector(s);
 let CFG={},user=null,next="find";
@@ -13,8 +13,21 @@ const opt=a=>a.map(x=>`<option>${esc(x)}</option>`).join("");
 async function hash(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 const say=m=>{const e=$("#m");if(e)e.textContent=m};
 (async()=>{try{const s=await getDoc(doc(db,"config","site"));if(s.exists())CFG=s.data()}catch(e){}view("home")})();
-onAuthStateChanged(auth,u=>{user=u;if(u&&root.dataset.v==="auth")view(next)});
-function view(v,x){root.dataset.v=v;({home,auth:authV,secure,find})[v](x);window.scrollTo(0,0)}
+onAuthStateChanged(auth,u=>{user=u;if(u){startTrack();if(root.dataset.v==="auth")view(next)}else stopTrack()});
+function view(v,x){root.dataset.v=v;({home,auth:authV,secure,find})[v](x);if(user&&localStorage.getItem(TK))root.insertAdjacentHTML("afterbegin",'<p class="s">📍 Suivi de position actif sur cet appareil (visible par vous seul).</p>');window.scrollTo(0,0)}
+const TK="sc_suivi";let watchId=null,lastSent=0;
+const fmt=t=>t?new Date(t).toLocaleString("fr-FR"):"—";
+function stopTrack(){if(watchId!=null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);watchId=null}
+function startTrack(){const id=localStorage.getItem(TK);if(!id||!user||!navigator.geolocation)return;stopTrack();
+ updateDoc(doc(db,"devices",id),{vu:new Date().toISOString()}).catch(()=>{});
+ watchId=navigator.geolocation.watchPosition(p=>push(id,p),()=>{},{enableHighAccuracy:true,maximumAge:60000,timeout:30000})}
+async function push(id,p){const n=Date.now();if(n-lastSent<120000)return;lastSent=n;
+ const data={lat:p.coords.latitude,lng:p.coords.longitude,prec:p.coords.accuracy,posDate:new Date().toISOString(),vu:new Date().toISOString()};
+ try{await updateDoc(doc(db,"devices",id),data)}catch(e){localStorage.setItem("sc_pend",JSON.stringify({id,data}))}}
+window.addEventListener("online",async()=>{try{const x=JSON.parse(localStorage.getItem("sc_pend")||"null");if(x){await updateDoc(doc(db,"devices",x.id),x.data);localStorage.removeItem("sc_pend")}}catch(e){}});
+function loc(d){const on=localStorage.getItem(TK)===d.id;
+ let h=d.lat!=null?`<div class="msg">📍 Dernière position : ${esc(fmt(d.posDate))} (précision ±${Math.round(d.prec||0)} m)<iframe class="map" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${d.lng-.006}%2C${d.lat-.004}%2C${d.lng+.006}%2C${d.lat+.004}&amp;layer=mapnik&amp;marker=${d.lat}%2C${d.lng}"></iframe><a href="https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}" target="_blank" rel="noopener">🧭 Itinéraire</a> · <button class="lk" data-a="dist" data-id="${d.id}" data-lat="${d.lat}" data-lng="${d.lng}">Distance depuis ma position</button><span id="ds${d.id}"></span></div>`:`<p class="s">Aucune position reçue pour le moment.</p>`;
+ return h+`<p class="s">Dernière utilisation : ${esc(fmt(d.vu))}</p><button class="b g" data-a="track" data-id="${d.id}">${on?"📍 Suivi actif sur cet appareil : désactiver":"📍 C’est cet appareil : activer le suivi"}</button>`}
 function home(){root.innerHTML=`<div class="hero"><img class="fd" src="${CFG.img1||"fondateur.jpg"}" alt="Créateur du projet"><p class="s">Créateur du projet</p><h1>SÉCURITÉ<br>CONSTELLATION</h1><p>${esc(CFG.slogan||"Protégez vos appareils. Retrouvez-les.")}</p></div>
 <button class="b" data-a="secure">🔒 Sécuriser mon appareil</button><button class="b g" data-a="find">🔎 Retrouver mon appareil</button>
 <p class="s">${esc(CFG.prix||"7")} € à vie, sans abonnement. Inscription gratuite pendant le lancement.</p>
@@ -28,9 +41,9 @@ function secure(){if(!user){next="secure";return view("auth")}
 <textarea id="sg" rows="2" placeholder="Signes distinctifs (autocollant, rayure, couleur…)"></textarea><input id="cd" placeholder="Code facile à retenir (4 à 12 caractères)"><button class="b" data-a="save">Enregistrer mon appareil</button><p id="m"></p>`}
 async function find(){if(!user){next="find";return view("auth")}
  root.innerHTML=`<button class="lk" data-a="home">← Accueil</button><h2>🔎 Mes appareils</h2><div id="l">Chargement…</div><button class="b" data-a="secure">+ Sécuriser un autre appareil</button>
-<div class="card"><strong>Si votre appareil est volé ou perdu</strong><ol><li>Touchez « Déclarer volé » sur sa fiche.</li><li>Portez plainte à la police avec le numéro de série ou IMEI.</li><li>Appelez votre opérateur pour bloquer la carte SIM et l’IMEI.</li><li>Changez les mots de passe de vos comptes.</li></ol><p class="s">Dernière position et suivi : bientôt, avec l’application Android. En cas de danger pour une personne, appelez les secours.</p></div>`;
+<div class="card"><strong>Si votre appareil est volé ou perdu</strong><ol><li>Touchez « Déclarer volé » sur sa fiche.</li><li>Portez plainte à la police avec le numéro de série ou IMEI.</li><li>Appelez votre opérateur pour bloquer la carte SIM et l’IMEI.</li><li>Changez les mots de passe de vos comptes.</li></ol><p class="s">Position : le suivi marche tant que l’application est ouverte sur l’appareil ; le suivi en arrière-plan viendra avec l’application Android. En cas de danger pour une personne, appelez les secours.</p></div>`;
  try{const r=await getDocs(query(collection(db,"devices"),where("ownerUid","==",user.uid)));const a=r.docs.map(d=>({id:d.id,...d.data()}));
-  $("#l").innerHTML=a.length?a.map(d=>`<div class="card"><strong>${esc(d.nom)}</strong> <span class="tag ${d.statut==="volé"?"v":""}">${esc(d.statut)}</span><br>${esc(d.type)} · ${esc(d.marque)}<br><span class="s">Série : ${esc(d.serie||"—")}<br>${esc(d.signes||"")}</span>
+  $("#l").innerHTML=a.length?a.map(d=>`<div class="card"><strong>${esc(d.nom)}</strong> <span class="tag ${d.statut==="volé"?"v":""}">${esc(d.statut)}</span><br>${esc(d.type)} · ${esc(d.marque)}<br><span class="s">Série : ${esc(d.serie||"—")}<br>${esc(d.signes||"")}</span>${loc(d)}
   <button class="b g" data-a="flag" data-id="${d.id}" data-s="${d.statut==="volé"?"protégé":"volé"}">${d.statut==="volé"?"Marquer comme retrouvé":"Déclarer volé ou perdu"}</button>
   <div class="row"><input id="c${d.id}" placeholder="Vérifier mon code"><button class="mic" data-a="chk" data-id="${d.id}" data-h="${d.codeHash}">OK</button></div></div>`).join(""):"<p>Aucun appareil enregistré.</p>"}catch(e){$("#l").textContent="Impossible de charger vos appareils."}}
 async function creator(){
@@ -65,6 +78,8 @@ root.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(
   catch(err){say(err.code==="auth/email-already-in-use"?"Cet e-mail a déjà un compte : touchez Me connecter.":err.code==="auth/weak-password"?"Mot de passe trop court (6 caractères minimum).":"Impossible : vérifiez l’e-mail et le mot de passe.")}}
  else if(a==="save"){const g=i=>$("#"+i).value.trim();if(!g("nm")||g("cd").length<4)return say("Écrivez le nom de l’appareil et un code de 4 caractères minimum.");
   try{await addDoc(collection(db,"devices"),{ownerUid:user.uid,type:g("ty"),nom:g("nm"),marque:g("mq"),serie:g("sn"),signes:g("sg"),codeHash:await hash(user.uid+g("cd")),statut:"protégé",date:new Date().toISOString()});say("Appareil enregistré. Retenez bien votre code.");$("#nm").value=$("#mq").value=$("#sn").value=$("#sg").value=$("#cd").value=""}catch(err){say("Enregistrement impossible. Les règles de sécurité ne sont peut-être pas encore publiées.")}}
+ else if(a==="track"){const id=b.dataset.id;if(localStorage.getItem(TK)===id){localStorage.removeItem(TK);stopTrack()}else{if(!navigator.geolocation)return alert("La position n’est pas disponible sur cet appareil.");localStorage.setItem(TK,id);startTrack();alert("Suivi activé sur cet appareil. Autorisez la localisation si Chrome la demande. Le suivi fonctionne tant que l’application est ouverte.")}find()}
+ else if(a==="dist"){navigator.geolocation.getCurrentPosition(p=>{const R=6371,r=Math.PI/180,la=(+b.dataset.lat-p.coords.latitude)*r,lo=(+b.dataset.lng-p.coords.longitude)*r,x=Math.sin(la/2)**2+Math.cos(p.coords.latitude*r)*Math.cos(+b.dataset.lat*r)*Math.sin(lo/2)**2,km=2*R*Math.asin(Math.sqrt(x));$("#ds"+b.dataset.id).textContent=" "+(km<1?Math.round(km*1000)+" m":km.toFixed(1)+" km")},()=>alert("Autorisez la localisation pour calculer la distance."))}
  else if(a==="flag"){await updateDoc(doc(db,"devices",b.dataset.id),{statut:b.dataset.s,dateStatut:new Date().toISOString()});find()}
  else if(a==="chk"){const v=$("#c"+b.dataset.id).value.trim();alert(await hash(user.uid+v)===b.dataset.h?"Code correct ✓":"Code incorrect")}});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.__dip=e;const b=$("#inst");if(b)b.hidden=false});
