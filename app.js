@@ -125,23 +125,39 @@ root.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(
  else if(a==="flag"){await updateDoc(doc(db,"devices",b.dataset.id),{statut:b.dataset.s,dateStatut:new Date().toISOString()});find()}
  else if(a==="chk"){const v=$("#c"+b.dataset.id).value.trim();alert(await hash(user.uid+v)===b.dataset.h?"Code correct ✓":"Code incorrect")}});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.__dip=e;const b=$("#inst");if(b)b.hidden=false});
-if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});/* CHARIOW */
-const CHARIOW="https://jvrkqpuj.mychariow.com/prd_hjwv113n";
-const payBtn=`<a class="b" id="pc" href="${CHARIOW}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">💳 Payer avec Chariow</a>`;
-const alertNormal=window.alert.bind(window);
-window.alert=m=>{
-  if(m!==MSGP)return alertNormal(m);
-  const o=document.createElement("div");
-  o.style.cssText="position:fixed;inset:0;z-index:600;background:#060d24;padding:60px 20px;text-align:center";
-  o.innerHTML=`<h2>Essai terminé</h2><p>${MSGP}</p>${payBtn}<button class="b g">Fermer</button>`;
-  o.querySelector("button").onclick=()=>o.remove();
-  document.body.append(o);
-};
-new MutationObserver(()=>{
-  const h=root.querySelector("h2");
-  if(h&&h.textContent==="Essai terminé"&&!root.querySelector("#pc")){
-    const p=root.querySelector(".msg");
-    if(p)p.textContent=p.textContent.replace("Le paiement sera disponible très bientôt.","");
-    root.insertAdjacentHTML("beforeend",payBtn);
-  }
-}).observe(root,{childList:true});
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});/* CHARIOW v2 */
+;(()=>{
+  const LIEN="https://jvrkqpuj.mychariow.com/prd_hjwv113n";
+  const lien=()=>/^https:\/\//.test(CFG.chariow||"")?CFG.chariow:LIEN;
+  const bouton=()=>`<a class="b" id="pc" href="${esc(lien())}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">💳 Payer avec Chariow</a>`;
+  const avant=window.alert.bind(window);
+  window.alert=m=>{
+    if(!String(m).includes("abonnement annuel"))return avant(m);
+    if(document.getElementById("pay"))return;
+    const o=document.createElement("div");
+    o.id="pay";
+    o.style.cssText="position:fixed;inset:0;z-index:600;background:#060d24;padding:60px 20px;text-align:center;overflow:auto";
+    o.innerHTML=`<h2>Essai terminé</h2><p>${esc(m)}</p>${bouton()}<button class="b g">Fermer</button>`;
+    o.querySelector("button").onclick=()=>o.remove();
+    document.body.append(o);
+  };
+  const maj=()=>{
+    const h=root.querySelector("h2");
+    if(h&&h.textContent==="Essai terminé"&&!root.querySelector("#pc"))root.insertAdjacentHTML("beforeend",bouton());
+    const semoa=document.querySelector('input[placeholder*="Semoa"]');
+    if(semoa&&!document.getElementById("chz")){
+      const b=document.createElement("div");
+      b.className="card";
+      b.innerHTML=`<strong>Lien de paiement Chariow</strong><input id="chz" value="${esc(lien())}"><button type="button" class="b" id="chzs">Enregistrer le lien Chariow</button><p id="chzm"></p>`;
+      (semoa.closest(".row")||semoa).before(b);
+      b.querySelector("#chzs").onclick=async()=>{
+        const v=b.querySelector("#chz").value.trim(),msg=b.querySelector("#chzm");
+        if(!v.startsWith("https://")){msg.textContent="Le lien doit commencer par https://";return}
+        try{await setDoc(doc(db,"config","site"),{chariow:v},{merge:true});CFG.chariow=v;msg.textContent="✅ Lien Chariow enregistré."}
+        catch(e){msg.textContent="❌ Échec de l’enregistrement."}
+      };
+    }
+  };
+  new MutationObserver(maj).observe(document.body,{childList:true,subtree:true});
+  maj();
+})();
