@@ -125,4 +125,23 @@ root.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(
  else if(a==="flag"){await updateDoc(doc(db,"devices",b.dataset.id),{statut:b.dataset.s,dateStatut:new Date().toISOString()});find()}
  else if(a==="chk"){const v=$("#c"+b.dataset.id).value.trim();alert(await hash(user.uid+v)===b.dataset.h?"Code correct ✓":"Code incorrect")}});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.__dip=e;const b=$("#inst");if(b)b.hidden=false});
-if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});/* CHARIOW */
+const CHARIOW="https://jvrkqpuj.mychariow.com/prd_hjwv113n";
+const payBtn=`<a class="b" id="pc" href="${CHARIOW}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">💳 Payer avec Chariow</a>`;
+const alertNormal=window.alert.bind(window);
+window.alert=m=>{
+  if(m!==MSGP)return alertNormal(m);
+  const o=document.createElement("div");
+  o.style.cssText="position:fixed;inset:0;z-index:600;background:#060d24;padding:60px 20px;text-align:center";
+  o.innerHTML=`<h2>Essai terminé</h2><p>${MSGP}</p>${payBtn}<button class="b g">Fermer</button>`;
+  o.querySelector("button").onclick=()=>o.remove();
+  document.body.append(o);
+};
+new MutationObserver(()=>{
+  const h=root.querySelector("h2");
+  if(h&&h.textContent==="Essai terminé"&&!root.querySelector("#pc")){
+    const p=root.querySelector(".msg");
+    if(p)p.textContent=p.textContent.replace("Le paiement sera disponible très bientôt.","");
+    root.insertAdjacentHTML("beforeend",payBtn);
+  }
+}).observe(root,{childList:true});
