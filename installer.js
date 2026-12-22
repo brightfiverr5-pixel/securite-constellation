@@ -1,4 +1,4 @@
-(function(){
+(function(){try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 var ev=null,std=false;try{std=matchMedia('(display-mode: standalone)').matches||navigator.standalone}catch(e){}
 if(std)return;
 var inApp=/FBAN|FBAV|Instagram|TikTok|musical_ly|WhatsApp|Snapchat|Telegram|; wv\)/i.test(navigator.userAgent);
