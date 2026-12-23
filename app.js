@@ -129,7 +129,7 @@ if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch((
 ;(()=>{
   const LIEN="https://jvrkqpuj.mychariow.com/prd_hjwv113n";
   const lien=()=>/^https:\/\//.test(CFG.chariow||"")?CFG.chariow:LIEN;
-  const bouton=()=>`<a class="b" id="pc" href="${esc(lien())}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">💳 Payer avec Chariow</a>`;
+  const bouton=()=>`<a class="b" id="pc" href="${esc(lien())}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">💳 Payer avec Chariow</a><a class="b g" href="activer.html" style="text-align:center;text-decoration:none">🔑 Entrer mon code</a>`;
   const avant=window.alert.bind(window);
   window.alert=m=>{
     if(!String(m).includes("abonnement annuel"))return avant(m);

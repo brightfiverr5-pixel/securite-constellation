@@ -6,7 +6,7 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,collection,query,where,getDocs,doc,updateDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-const PRODUIT="PRD_A_REMPLIR";
+const PRODUIT="prd_hjwv113n";
 const app=initializeApp({apiKey:"AIzaSyBa3qxDUtLgcYd7xYl-hZi7YXMJ7Na_JZo",authDomain:"securite-constellation.firebaseapp.com",projectId:"securite-constellation",storageBucket:"securite-constellation.firebasestorage.app",messagingSenderId:"753396796502",appId:"1:753396796502:web:9c5adcc16f6025faf2fff7"});
 const auth=getAuth(app),db=getFirestore(app),box=document.getElementById("box");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
