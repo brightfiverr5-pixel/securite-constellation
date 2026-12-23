@@ -5,7 +5,7 @@
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,collection,query,where,getDocs,doc,updateDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,collection,query,where,getDocs,doc,updateDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const PRODUIT="prd_hjwv113n";
 const app=initializeApp({apiKey:"AIzaSyBa3qxDUtLgcYd7xYl-hZi7YXMJ7Na_JZo",authDomain:"securite-constellation.firebaseapp.com",projectId:"securite-constellation",storageBucket:"securite-constellation.firebasestorage.app",messagingSenderId:"753396796502",appId:"1:753396796502:web:9c5adcc16f6025faf2fff7"});
 const auth=getAuth(app),db=getFirestore(app),box=document.getElementById("box");
@@ -15,14 +15,14 @@ onAuthStateChanged(auth,u=>{u?liste(u):connexion()});
 function connexion(){box.innerHTML='<div class="m">Connecte-toi avec le compte que tu utilises dans l’application.</div><input id="em" type="email" placeholder="E-mail"><input id="pw" type="password" placeholder="Mot de passe"><button id="go">Me connecter</button><p id="m"></p>';
  document.getElementById("go").onclick=async()=>{try{await signInWithEmailAndPassword(auth,document.getElementById("em").value.trim(),document.getElementById("pw").value)}catch(e){say("E-mail ou mot de passe incorrect.")}}}
 async function liste(u){let ds=[];
- for(const f of ["uid","owner","ownerId","userId","proprietaire"]){try{const s=await getDocs(query(collection(db,"devices"),where(f,"==",u.uid)));if(!s.empty){ds=s.docs.map(d=>({id:d.id,...d.data()}));break}}catch(e){}}
- if(!ds.length){box.innerHTML='<div class="m">Aucun appareil trouvé sur ce compte. Enregistre d’abord un appareil dans <a href="./">l’application</a>.</div>';return}
+ for(const f of ["ownerUid","uid","owner","ownerId","userId","proprietaire"]){try{const s=await getDocs(query(collection(db,"devices"),where(f,"==",u.uid)));if(!s.empty){ds=s.docs.map(d=>({id:d.id,...d.data()}));break}}catch(e){}}
  box.innerHTML='<p>Un seul code débloque <b>tous tes appareils</b>.</p><p>Code reçu par e-mail après ton paiement :</p><input id="cd" placeholder="Ton code d’abonnement" autocomplete="off"><button id="ok">Activer</button><p id="m"></p>';
  document.getElementById("ok").onclick=async()=>{const k=document.getElementById("cd").value.trim();if(!k)return say("Entre ton code.");say("Vérification…");
   try{const r=await fetch("https://api.chariow.com/v1/licenses/activate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product_id:PRODUIT,license_key:k,device_identifier:u.uid})});const j=await r.json().catch(()=>({}));
    if(r.status===404)return say("Code introuvable. Vérifie-le.");if(r.status===400)return say("Ce code est déjà utilisé, expiré ou annulé.");if(!r.ok||!j.data||!j.data.is_valid)return say("Code refusé. Réessaie dans une minute.");
-   const fin=j.data.expires_at||"2099-12-31T00:00:00.000Z";for(const d of ds)await updateDoc(doc(db,"devices",d.id),{abonneJusqua:fin});
-   try{await updateDoc(doc(db,"users",u.uid),{abonneJusqua:fin})}catch(e){}
+   const fin=j.data.expires_at||"2099-12-31T00:00:00.000Z";let ok=0;try{await setDoc(doc(db,"users",u.uid),{abonneJusqua:fin},{merge:true});ok++}catch(e){}
+   for(const d of ds){try{await updateDoc(doc(db,"devices",d.id),{abonneJusqua:fin});ok++}catch(e){}}
+   if(!ok)return say("Code accepté mais non enregistré. Garde ton code et envoie-moi une capture.");
    box.innerHTML='<div class="m">✅ Abonnement activé jusqu’au '+esc(new Date(fin).toLocaleDateString("fr-FR"))+'.</div><a href="./">Retourner à l’application</a>'}
   catch(e){say("Connexion impossible. Vérifie internet et réessaie.")}}}
 </script></body></html>
