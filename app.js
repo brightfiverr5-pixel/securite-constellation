@@ -142,6 +142,8 @@ if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch((
     document.body.append(o);
   };
   const maj=()=>{
+    const px=root.querySelector("#px");
+    if(px&&!root.querySelector("#pc"))px.insertAdjacentHTML("afterend",bouton());
     const h=root.querySelector("h2");
     if(h&&h.textContent==="Essai terminé"&&!root.querySelector("#pc"))root.insertAdjacentHTML("beforeend",bouton());
     const semoa=document.querySelector('input[placeholder*="Semoa"]');
