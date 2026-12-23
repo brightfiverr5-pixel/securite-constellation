@@ -17,11 +17,12 @@ function connexion(){box.innerHTML='<div class="m">Connecte-toi avec le compte q
 async function liste(u){let ds=[];
  for(const f of ["uid","owner","ownerId","userId","proprietaire"]){try{const s=await getDocs(query(collection(db,"devices"),where(f,"==",u.uid)));if(!s.empty){ds=s.docs.map(d=>({id:d.id,...d.data()}));break}}catch(e){}}
  if(!ds.length){box.innerHTML='<div class="m">Aucun appareil trouvé sur ce compte. Enregistre d’abord un appareil dans <a href="./">l’application</a>.</div>';return}
- box.innerHTML='<p>Appareil à abonner :</p><select id="ap">'+ds.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.nom||d.id)+'</option>').join("")+'</select><p>Code reçu par e-mail après ton paiement :</p><input id="cd" placeholder="Ton code d’abonnement" autocomplete="off"><button id="ok">Activer</button><p id="m"></p>';
- document.getElementById("ok").onclick=async()=>{const id=document.getElementById("ap").value,k=document.getElementById("cd").value.trim();if(!k)return say("Entre ton code.");say("Vérification…");
-  try{const r=await fetch("https://api.chariow.com/v1/licenses/activate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product_id:PRODUIT,license_key:k,device_identifier:id})});const j=await r.json().catch(()=>({}));
+ box.innerHTML='<p>Un seul code débloque <b>tous tes appareils</b>.</p><p>Code reçu par e-mail après ton paiement :</p><input id="cd" placeholder="Ton code d’abonnement" autocomplete="off"><button id="ok">Activer</button><p id="m"></p>';
+ document.getElementById("ok").onclick=async()=>{const k=document.getElementById("cd").value.trim();if(!k)return say("Entre ton code.");say("Vérification…");
+  try{const r=await fetch("https://api.chariow.com/v1/licenses/activate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product_id:PRODUIT,license_key:k,device_identifier:u.uid})});const j=await r.json().catch(()=>({}));
    if(r.status===404)return say("Code introuvable. Vérifie-le.");if(r.status===400)return say("Ce code est déjà utilisé, expiré ou annulé.");if(!r.ok||!j.data||!j.data.is_valid)return say("Code refusé. Réessaie dans une minute.");
-   const fin=j.data.expires_at||"2099-12-31T00:00:00.000Z";await updateDoc(doc(db,"devices",id),{abonneJusqua:fin});
+   const fin=j.data.expires_at||"2099-12-31T00:00:00.000Z";for(const d of ds)await updateDoc(doc(db,"devices",d.id),{abonneJusqua:fin});
+   try{await updateDoc(doc(db,"users",u.uid),{abonneJusqua:fin})}catch(e){}
    box.innerHTML='<div class="m">✅ Abonnement activé jusqu’au '+esc(new Date(fin).toLocaleDateString("fr-FR"))+'.</div><a href="./">Retourner à l’application</a>'}
   catch(e){say("Connexion impossible. Vérifie internet et réessaie.")}}}
 </script></body></html>
